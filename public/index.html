@@ -2,11 +2,15 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Online Shooter</title>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #0e1117; color: #e6edf3; font-family: system-ui, -apple-system, "Noto Sans KR", sans-serif; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #0e1117; color: #e6edf3; font-family: system-ui, -apple-system, "Noto Sans KR", sans-serif; overflow: hidden;
+    touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  input { -webkit-user-select: text; user-select: text; }
   #login { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: #0e1117; z-index: 10; }
   #login h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: 1px; }
   #login p { margin: 0 0 12px; color: #8b949e; }
@@ -15,10 +19,11 @@
   .btn.github { background: #238636; border-color: #2ea043; }
   .btn.google { background: #fff; color: #222; border-color: #ddd; }
   #hud { position: fixed; top: 10px; left: 10px; z-index: 5; font-size: 13px; pointer-events: none; }
-  #board { position: fixed; top: 10px; right: 10px; z-index: 5; background: rgba(22,27,34,.8); border: 1px solid #30363d; border-radius: 8px; padding: 8px 12px; font-size: 13px; min-width: 190px; }
+  #board { position: fixed; top: 10px; right: 10px; z-index: 5; background: rgba(22,27,34,.8); border: 1px solid #30363d; border-radius: 8px; padding: 8px 12px; font-size: 13px; min-width: 190px; pointer-events: none; }
   #board h4 { margin: 0 0 6px; font-size: 12px; color: #8b949e; font-weight: 600; }
   #board div { display: flex; justify-content: space-between; gap: 10px; }
   #feed { position: fixed; top: 36px; left: 10px; z-index: 5; font-size: 13px; pointer-events: none; }
+  #feed div { background: rgba(22,27,34,.75); padding: 3px 8px; margin-top: 3px; border-radius: 4px; }
   #chat { position: fixed; bottom: 10px; left: 10px; z-index: 6; width: 340px; max-width: 60vw; font-size: 13px; }
   #chatlog { max-height: 180px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
   #chatlog div { background: rgba(22,27,34,.75); padding: 3px 8px; margin-top: 3px; border-radius: 4px; word-break: break-all; transition: opacity .5s; }
@@ -26,14 +31,29 @@
   #chatlog b { color: #58a6ff; }
   #chatinput { display: none; width: 100%; margin-top: 6px; padding: 7px 10px; border-radius: 6px; border: 1px solid #2f81f7; background: #0d1117; color: #e6edf3; font-size: 13px; outline: none; }
   #chathint { color: #8b949e; font-size: 12px; margin-top: 4px; }
-  #feed div { background: rgba(22,27,34,.75); padding: 3px 8px; margin-top: 3px; border-radius: 4px; }
-  #me { position: fixed; bottom: 10px; right: 10px; z-index: 5; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  #me { position: fixed; bottom: 10px; right: 10px; z-index: 7; font-size: 13px; display: flex; gap: 8px; align-items: center; }
   #me button { padding: 4px 10px; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #e6edf3; cursor: pointer; }
-  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  #chatbtn, #fsbtn { display: none; }
+  canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
   #nick { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: #0e1117; z-index: 9; }
   #nick h2 { margin: 0 0 4px; }
   #nickinput { width: 260px; padding: 12px 14px; border-radius: 8px; border: 1px solid #2f81f7; background: #0d1117; color: #e6edf3; font-size: 16px; text-align: center; outline: none; }
-  #msg { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 8; background: rgba(0,0,0,.6); font-size: 20px; text-align: center; }
+  #msg { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 8; background: rgba(0,0,0,.6); font-size: 20px; text-align: center; padding: 20px; }
+  #rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; z-index: 20; background: #0e1117; font-size: 20px; text-align: center; }
+  #rotate span { font-size: 54px; }
+
+  /* 터치(모바일) 모드 */
+  body.touch #chatbtn, body.touch #fsbtn { display: inline-block; }
+  body.touch #hud { display: none; }
+  body.touch #board { font-size: 11px; padding: 5px 8px; min-width: 130px; top: 8px; right: 8px; }
+  body.touch #board h4 { font-size: 10px; margin-bottom: 3px; }
+  body.touch #feed { top: 8px; left: 8px; font-size: 11px; }
+  body.touch #chat { top: 84px; left: 8px; bottom: auto; width: 42vw; font-size: 12px; }
+  body.touch #chathint { display: none; }
+  body.touch #chatinput { font-size: 16px; }
+  body.touch #me { top: 8px; bottom: auto; left: 50%; transform: translateX(-50%); }
+  body.touch #me button { padding: 6px 12px; font-size: 14px; }
+  body.touch #who { display: none; }
 </style>
 </head>
 <body>
@@ -50,7 +70,7 @@
   <input id="nickinput" maxlength="12" autocomplete="off" placeholder="최대 12자">
   <button class="btn github" id="nickbtn">입장</button>
 </div>
-<div id="hud">WASD 이동 · 마우스 조준 · 클릭(꾹) 발사 · 1~4/휠 무기 교체 · R 재장전 · Enter 채팅</div>
+<div id="hud">WASD 이동 · 마우스 조준/클릭 발사 · 1~4/휠 슬롯 · R 재장전 · E 줍기/교체 · Q 버리기 · F 사용 · Enter 채팅</div>
 <div id="board"></div>
 <div id="feed"></div>
 <div id="chat">
@@ -58,8 +78,9 @@
   <input id="chatinput" maxlength="120" autocomplete="off" placeholder="메시지 입력 후 Enter (Esc 취소)">
   <div id="chathint">Enter: 채팅</div>
 </div>
-<div id="me"><span id="who"></span><button id="logout">로그아웃</button></div>
+<div id="me"><span id="who"></span><button id="chatbtn">💬</button><button id="fsbtn">⛶</button><button id="logout">로그아웃</button></div>
 <div id="msg"></div>
+<div id="rotate"><span>📱↔️</span>화면을 가로로 돌려주세요</div>
 <canvas id="c"></canvas>
 <script src="game.js"></script>
 </body>
